@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\PromoCode;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -102,6 +103,15 @@ class StoreSeeder extends Seeder
                 );
             }
         }
+
+        PromoCode::firstOrCreate(
+            ['code' => 'WELCOME10'],
+            ['discount_percent' => 10, 'is_active' => true]
+        );
+        PromoCode::firstOrCreate(
+            ['code' => 'SAVE20'],
+            ['discount_percent' => 20, 'is_active' => true]
+        );
     }
 
     private function seedProductImage(Product $product, string $slug): void

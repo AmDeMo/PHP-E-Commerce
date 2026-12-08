@@ -7,7 +7,12 @@
             <h1 class="text-2xl font-bold">Order #{{ $order->id }}</h1>
             <p class="text-sm text-slate-500">Status: <span class="capitalize font-semibold text-slate-800">{{ $order->status }}</span></p>
         </div>
-        <span class="text-xl font-bold">${{ $order->total }}</span>
+        <div class="text-right">
+            <span class="text-xl font-bold">${{ $order->total }}</span>
+            @if ((float) $order->discount > 0)
+                <p class="text-xs text-emerald-600">Promo {{ $order->promo_code }} (-${{ $order->discount }})</p>
+            @endif
+        </div>
     </div>
 
     <div class="text-sm text-slate-600 border-t border-b border-slate-200 py-4">

@@ -36,6 +36,10 @@
                class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.categories.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                 Categories
             </a>
+            <a href="{{ route('admin.promos.index') }}"
+               class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.promos.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                Promo Codes
+            </a>
             <a href="{{ route('admin.orders.index') }}"
                class="px-3 py-2 rounded-lg {{ request()->routeIs('admin.orders.*', 'orders.show') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                 Orders

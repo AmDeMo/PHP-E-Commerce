@@ -52,7 +52,7 @@ class OrderController extends Controller
         try {
             $order = $orderService->placeOrder($request->user(), $request->validated(), $cart);
         } catch (\RuntimeException $e) {
-            return redirect()->route('cart.index')->with('error', $e->getMessage());
+            return back()->withInput()->with('error', $e->getMessage());
         }
 
         return redirect()->route('orders.show', $order)->with('success', 'Order placed successfully!');
