@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CheckoutRequest;
 use App\Models\Order;
 use App\Services\CartService;
 use App\Services\OrderService;
@@ -46,16 +47,10 @@ class OrderController extends Controller
         ]);
     }
 
-    public function store(Request $request, CartService $cart, OrderService $orderService): RedirectResponse
+    public function store(CheckoutRequest $request, CartService $cart, OrderService $orderService): RedirectResponse
     {
-        $shipping = $request->validate([
-            'shipping_name' => ['required', 'string', 'max:255'],
-            'shipping_address' => ['required', 'string', 'max:500'],
-            'shipping_phone' => ['required', 'string', 'max:30'],
-        ]);
-
         try {
-            $order = $orderService->placeOrder($request->user(), $shipping, $cart);
+            $order = $orderService->placeOrder($request->user(), $request->validated(), $cart);
         } catch (\RuntimeException $e) {
             return redirect()->route('cart.index')->with('error', $e->getMessage());
         }
