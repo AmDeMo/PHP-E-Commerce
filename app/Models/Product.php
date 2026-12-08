@@ -60,4 +60,9 @@ class Product extends Model
             ->withPivot(['quantity', 'unit_price'])
             ->withTimestamps();
     }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
 }
