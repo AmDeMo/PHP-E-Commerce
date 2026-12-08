@@ -17,6 +17,8 @@ class CatalogController extends Controller
         $categorySlug = trim((string) $request->query('category', ''));
 
         $products = Product::with(['category', 'primaryImage'])
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
             ->where('is_active', true)
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($sub) use ($search): void {
@@ -48,8 +50,9 @@ class CatalogController extends Controller
     public function show(Product $product): View
     {
         abort_unless($product->is_active, 404);
-        $product->load(['category', 'images']);
+        $product->load(['category', 'images', 'reviews' => fn ($q) => $q->with('user')->latest()]);
+        $averageRating = $product->reviews->avg('rating');
 
-        return view('viewer.catalog.show', compact('product'));
+        return view('viewer.catalog.show', compact('product', 'averageRating'));
     }
 }

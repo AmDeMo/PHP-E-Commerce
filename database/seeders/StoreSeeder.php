@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
@@ -83,6 +84,22 @@ class StoreSeeder extends Seeder
                 );
 
                 $this->seedProductImage($product, $slug);
+            }
+        }
+
+        $sampleReviews = [
+            'wireless-headphones' => [5, 'Great battery life and comfortable ear cushions.'],
+            'mechanical-keyboard' => [5, 'Crisp tactile switches and clean compact layout.'],
+            'classic-cotton-hoodie' => [4, 'Warm heavyweight fabric and nice fit.'],
+        ];
+
+        foreach ($sampleReviews as $productSlug => [$rating, $comment]) {
+            $product = Product::where('slug', $productSlug)->first();
+            if ($product) {
+                Review::updateOrCreate(
+                    ['user_id' => $customer->id, 'product_id' => $product->id],
+                    ['rating' => $rating, 'comment' => $comment]
+                );
             }
         }
     }

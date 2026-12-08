@@ -11,6 +11,7 @@ use App\Http\Controllers\Buyer\DashboardController as BuyerDashboardController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 // Viewer (Public Storefront)
@@ -38,6 +39,7 @@ Route::middleware(['auth', 'buyer'])->group(function (): void {
     Route::get('/checkout', [OrderController::class, 'checkout'])->name('checkout.show');
     Route::post('/checkout', [OrderController::class, 'store'])->name('checkout.store');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::post('/products/{product:slug}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
 });
 
 // Shared Order Detail (Buyer owns order OR Admin views via OrderPolicy)

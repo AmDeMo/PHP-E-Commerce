@@ -60,6 +60,11 @@
                     <a href="{{ route('products.show', $product) }}" class="block font-semibold text-lg hover:text-indigo-600 mt-0.5">
                         {{ $product->name }}
                     </a>
+                    @if ($product->reviews_count > 0)
+                        <p class="text-xs text-amber-600 font-medium mt-0.5">
+                            &#9733; {{ number_format((float) $product->reviews_avg_rating, 1) }} ({{ $product->reviews_count }})
+                        </p>
+                    @endif
                     <p class="text-sm text-slate-600 line-clamp-2 mt-1">{{ $product->description }}</p>
                 </div>
 
