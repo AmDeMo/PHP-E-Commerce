@@ -5,7 +5,7 @@
 <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
     <div>
         <h1 class="text-2xl font-bold">Admin Panel</h1>
-        <p class="text-sm text-slate-500">Manage products, inventory, categories, and customer orders.</p>
+        <p class="text-sm text-slate-500">Manage products, inventory, categories, promo codes, and orders.</p>
     </div>
     <a href="{{ route('admin.products.create') }}"
        class="px-4 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
@@ -33,6 +33,16 @@
         <p class="text-xs font-medium text-slate-500 uppercase">Revenue</p>
         <p class="text-2xl font-bold mt-1">${{ $stats['revenue'] }}</p>
         <p class="text-xs text-slate-500 mt-1">Excludes cancelled orders</p>
+    </div>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl p-5 mb-8">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="font-semibold">7-Day Sales Report</h2>
+        <span class="text-xs text-slate-500">Live JSON feed</span>
+    </div>
+    <div class="h-56">
+        <canvas id="salesChart"></canvas>
     </div>
 </div>
 
@@ -78,4 +88,30 @@
         </table>
     </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const canvas = document.getElementById('salesChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    const response = await fetch('{{ route('admin.sales.data') }}', { headers: { 'Accept': 'application/json' } });
+    if (!response.ok) return;
+    const payload = await response.json();
+
+    new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: payload.labels,
+            datasets: [{
+                label: 'Revenue ($)',
+                data: payload.revenues,
+                backgroundColor: 'rgba(79, 70, 229, 0.75)',
+                borderRadius: 6
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+});
+</script>
 @endsection
