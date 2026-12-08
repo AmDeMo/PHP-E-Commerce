@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -52,7 +53,7 @@ class ProductController extends Controller
             'description' => $data['description'] ?? null,
             'price' => $data['price'],
             'stock' => $data['stock'],
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         $this->storeUploadedImages($request, $product);
@@ -118,6 +119,7 @@ class ProductController extends Controller
     {
         if ($product->orderItems()->exists()) {
             $product->update(['is_active' => false]);
+
             return back()->with('error', 'Product has past orders, so it was archived (set inactive) instead of deleted.');
         }
 
@@ -132,7 +134,7 @@ class ProductController extends Controller
 
     private function storeUploadedImages(Request $request, Product $product): void
     {
-        $files = $request->file('images', []);
+        $files = Arr::wrap($request->file('images', []));
         if ($request->hasFile('image')) {
             $files[] = $request->file('image');
         }

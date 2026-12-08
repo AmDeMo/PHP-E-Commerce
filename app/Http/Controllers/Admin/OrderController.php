@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,13 +21,17 @@ class OrderController extends Controller
         return view('admin.orders.index', compact('orders'));
     }
 
-    public function updateStatus(Request $request, Order $order): RedirectResponse
+    public function updateStatus(Request $request, Order $order, OrderService $orderService): RedirectResponse
     {
         $data = $request->validate([
             'status' => ['required', Rule::in(['pending', 'paid', 'shipped', 'cancelled'])],
         ]);
 
-        $order->update(['status' => $data['status']]);
+        try {
+            $orderService->updateStatus($order, $data['status']);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Order #{$order->id} updated to {$data['status']}.");
     }

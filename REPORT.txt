@@ -1,0 +1,293 @@
+================================================================================
+CAPSTONE PROJECT REPORT: ONLINE STORE (E-COMMERCE WEB APPLICATION)
+================================================================================
+
+Course      : Developing Server-Side Applications Using PHP and AJAX
+Topic       : Topic A - Online Store (E-Commerce)
+Author      : AmDeMo
+Repository  : https://github.com/AmDeMo/PHP-E-Commerce
+Tech Stack  : PHP 8.3, Laravel 12 (^12.0), MySQL 8.0, Tailwind CSS v4,
+              Vite 6, Vanilla JavaScript (fetch()), Chart.js v4, PHPUnit 11
+
+--------------------------------------------------------------------------------
+1. EXECUTIVE SUMMARY
+--------------------------------------------------------------------------------
+This project is a full-stack server-side e-commerce web application built with
+Laravel 12 and MySQL using strict PHP typing (declare(strict_types=1);) and a
+clean layered architecture. To avoid mixing public, customer, and administrative
+experiences, the application separates the interface into three portals:
+
+  1) Viewer (Public Storefront - /)
+     Browse the 27-product catalog, filter instantly by category dropdown or
+     category pills, search by keyword, inspect product image galleries and
+     customer ratings, and add items to the session cart via AJAX.
+
+  2) Buyer Portal (/buyer, /checkout, /orders)
+     Authenticated customer dashboard (Buyer Hub) showing order counts,
+     spending totals, checkout with shipping details and promo codes, private
+     order history, and 1-5 star product reviews.
+
+  3) Admin Panel (/admin)
+     Hidden from public navigation and protected server-side. Includes a
+     store dashboard with a 7-day Chart.js sales chart, low-stock alerts
+     (<= 5), full product CRUD with multi-image uploads, category CRUD,
+     promo code CRUD, and order status updates.
+
+--------------------------------------------------------------------------------
+2. SYSTEM ARCHITECTURE & CODE ORGANIZATION
+--------------------------------------------------------------------------------
+The project keeps controllers thin by separating validation, business logic,
+authorization, and layouts into dedicated layers:
+
+  - Routing (36 application routes)
+    routes/web.php
+    Separates Viewer, Cart, Buyer (auth + buyer middleware), and Admin
+    (auth + admin middleware) route groups.
+
+  - Middleware (registered in bootstrap/app.php)
+    * app/Http/Middleware/EnsureUserIsAdmin.php ('admin' alias -> HTTP 403)
+    * app/Http/Middleware/EnsureUserIsBuyer.php ('buyer' alias -> redirects
+      admins out of buyer-only checkout/hub routes)
+
+  - Authorization Policy
+    * app/Policies/OrderPolicy.php
+      Restricts viewing /orders/{order} via Gate::authorize('view', $order)
+      so a buyer can only view their own orders (or an admin can view any).
+
+  - Form Requests (server-side input validation)
+    * app/Http/Requests/Auth/RegisterRequest.php
+    * app/Http/Requests/Auth/LoginRequest.php
+    * app/Http/Requests/Admin/SaveProductRequest.php
+    * app/Http/Requests/CheckoutRequest.php
+
+  - Service Layer (business logic & DB transactions)
+    * app/Services/CartService.php  (session cart & DB-verified totals)
+    * app/Services/OrderService.php (atomic DB::transaction checkout)
+
+  - Controllers
+    * app/Http/Controllers/CatalogController.php
+    * app/Http/Controllers/AuthController.php
+    * app/Http/Controllers/CartController.php
+    * app/Http/Controllers/OrderController.php
+    * app/Http/Controllers/ReviewController.php
+    * app/Http/Controllers/Buyer/DashboardController.php
+    * app/Http/Controllers/Admin/DashboardController.php
+    * app/Http/Controllers/Admin/ProductController.php
+    * app/Http/Controllers/Admin/CategoryController.php
+    * app/Http/Controllers/Admin/PromoCodeController.php
+    * app/Http/Controllers/Admin/OrderController.php
+
+  - Layouts & Views (resources/views/)
+    * resources/views/layouts/viewer.blade.php (Guest storefront layout)
+    * resources/views/layouts/buyer.blade.php  (Buyer portal layout)
+    * resources/views/layouts/admin.blade.php  (Admin sidebar layout)
+    * resources/views/viewer/ (catalog/, auth/, cart/)
+    * resources/views/buyer/  (dashboard.blade.php, orders/)
+    * resources/views/admin/  (dashboard.blade.php, products/, categories/,
+                               promos/, orders/)
+
+  - Frontend AJAX
+    * resources/js/app.js (fetch() handler for .js-add-to-cart forms)
+
+--------------------------------------------------------------------------------
+3. DATABASE DESIGN & SEED DATA
+--------------------------------------------------------------------------------
+The MySQL schema (database: e-commerce) uses 8 application tables across
+9 project migrations in database/migrations/:
+
+  Tables & Relationships:
+    - One-to-Many:
+      * categories -> products (category_id FK, cascadeOnDelete)
+      * products -> product_images (product_id FK, cascadeOnDelete)
+      * users -> orders (user_id FK, cascadeOnDelete)
+      * orders -> order_items (order_id FK, cascadeOnDelete)
+      * products -> reviews and users -> reviews (unique user_id + product_id)
+    - Many-to-Many:
+      * orders <-> products via order_items
+        (stores quantity and unit_price snapshot on the pivot)
+
+  Key Data Integrity Choices:
+    1) Price Snapshots: order_items.unit_price records the price at purchase
+       time so future admin price changes do not alter past orders.
+    2) Safe Product Deletion: order_items.product_id uses restrictOnDelete().
+       In Admin\ProductController::destroy(), products with past orders are
+       archived (is_active = false) instead of triggering a foreign key error.
+    3) Integer-Cent Math: CartService and OrderService calculate line subtotals,
+       promo discounts, and order totals in integer cents before formatting to
+       decimal(10, 2) to prevent floating-point rounding drift.
+
+  Seed Data (database/seeders/StoreSeeder.php):
+    - Admin Account   : admin@store.test / password
+    - Buyer Account   : customer@store.test / password
+    - Categories (3)  : Electronics, Clothing, Accessories
+    - Products (27)   : 27 products with 27 .jpg images copied from
+                        database/seeders/assets/products/ into
+                        storage/app/public/products/
+    - Sample Reviews  : 3 preloaded buyer reviews
+    - Promo Codes (2) : WELCOME10 (10% off), SAVE20 (20% off)
+
+--------------------------------------------------------------------------------
+4. CORE USER FLOWS & FEATURES
+--------------------------------------------------------------------------------
+4.1 Catalog, Search & Category Filter
+  - CatalogController::index() queries active products with eager loading
+    (with(['category', 'primaryImage']), withAvg('reviews', 'rating'),
+    withCount('reviews')) and conditional ->when() filters for ?search= and
+    ?category=, preserving query strings across pagination.
+
+4.2 Live AJAX Shopping Cart (fetch())
+  - resources/js/app.js intercepts .js-add-to-cart form submissions, sends
+    FormData via fetch() to POST /cart/add with Accept: application/json and
+    the X-CSRF-TOKEN header, and updates #cart-count and the #ajax-toast
+    notification without reloading the page.
+  - CartController::add() validates stock through CartService::add() and
+    returns HTTP 200 JSON ({ ok, cart_count, message }) or HTTP 422 JSON if
+    the requested quantity exceeds available stock.
+
+4.3 Transactional Checkout & Stock Decrement
+  - OrderService::placeOrder() runs inside DB::transaction() and locks each
+    product row with Product::whereKey($productId)->lockForUpdate()->firstOrFail().
+  - It checks is_active and stock >= quantity, validates optional promo codes,
+    creates the Order and OrderItem records, decrements products.stock, and
+    clears the session cart.
+
+4.4 Admin Management & Multi-Image Uploads
+  - Admin\ProductController supports full CRUD, searching/filtering by
+    category, uploading up to 5 images per submission, toggling visibility,
+    selecting a primary image, and deleting images from both disk and MySQL.
+  - Admin\CategoryController prevents deleting categories with existing
+    products; Admin\OrderController updates order status (pending, paid,
+    shipped, cancelled).
+
+--------------------------------------------------------------------------------
+5. BONUS STRETCH GOALS & CI AUTOMATION
+--------------------------------------------------------------------------------
+  1) Promo / Discount Codes
+     PromoCode model, Admin\PromoCodeController CRUD + active toggle, and
+     checkout discount calculation in OrderService.
+
+  2) 7-Day Admin Sales Report Chart
+     Admin\DashboardController::salesData() serves daily revenue and order
+     counts as JSON at GET /admin/sales-data, rendered by Chart.js in
+     resources/views/admin/dashboard.blade.php.
+
+  3) Product Reviews & 1-5 Star Ratings
+     Review model and ReviewController allow buyers to rate and review
+     products, updating average star ratings on catalog and detail pages.
+
+  4) Continuous Integration (.github/workflows/tests.yml)
+     GitHub Actions workflow runs Composer install, npm asset build, and
+     php artisan test on PHP 8.3 (SQLite :memory:) on pushes and PRs to main.
+
+--------------------------------------------------------------------------------
+6. SECURITY IMPLEMENTATION
+--------------------------------------------------------------------------------
+  - SQL Injection Prevention
+    All queries use Eloquent ORM and bound parameters (verified in
+    CatalogTest with '?search=' OR 1=1 --').
+
+  - XSS Output Escaping
+    All Blade templates use {{ }} escaping (verified in CatalogTest with
+    '<script>alert(1)</script>' rendered as escaped text).
+
+  - CSRF Protection
+    @csrf tokens included in every Blade form and X-CSRF-TOKEN header sent
+    on AJAX fetch() requests in resources/js/app.js.
+
+  - Password Hashing & Mass-Assignment Protection
+    User model casts 'password' => 'hashed' and excludes 'role' from
+    $fillable so registration cannot spoof role=admin. Sessions regenerate
+    on login and invalidate on logout.
+
+  - Server-Side Authorization & IDOR Protection
+    EnsureUserIsAdmin blocks guests/customers from /admin routes (302/403),
+    and OrderPolicy blocks buyers from viewing other buyers' /orders/{id}.
+
+  - Safe File Uploads
+    SaveProductRequest validates image|mimes:jpg,jpeg,png,webp|max:2048
+    (rejecting .php and oversized files), stored with generated filenames on
+    the public disk via $file->store('products', 'public').
+
+--------------------------------------------------------------------------------
+7. TESTING & GIT WORKFLOW SUMMARY
+--------------------------------------------------------------------------------
+Automated PHPUnit Feature Tests (php artisan test):
+  Result: 19 passed (72 assertions) in 2.28s
+  Isolated test DB: e_commerce_test (phpunit.xml + tests/TestCase.php)
+
+  Test Suites:
+    - tests/Feature/CatalogTest.php (4 tests)
+      Active product visibility, category/search filters, SQLi, XSS
+    - tests/Feature/AuthAndAuthorizationTest.php (6 tests)
+      Registration hashing & role spoof block, duplicate email, guest
+      redirects, customer 403 on /admin, cross-user order IDOR 403, admin
+      dashboard & sales JSON
+    - tests/Feature/AdminProductTest.php (3 tests)
+      Product create with image upload, validation + .php upload rejection,
+      product update & delete
+    - tests/Feature/CartAndCheckoutTest.php (4 tests)
+      AJAX cart add JSON, stock limit 422 rejection, promo checkout + stock
+      decrement, buyer product review
+    - tests/Feature/ExampleTest.php & tests/Unit/ExampleTest.php (2 tests)
+
+Manual Test Plan & Security Self-Check:
+  14 manual scenarios and 6 security checks documented in TESTPLAN.md.
+
+Git History:
+  18 commits on main using conventional prefixes (chore:, feat:, refactor:,
+  test:, ci:, docs:), with .env and /vendor excluded via .gitignore.
+
+--------------------------------------------------------------------------------
+8. CAPSTONE RUBRIC ALIGNMENT
+--------------------------------------------------------------------------------
+  1. Functionality & Requirements (25%) : All common + Topic A features complete
+  2. Security (15%)                     : SQLi, XSS, CSRF, Auth, IDOR, Uploads
+  3. Database Design (10%)              : 8 tables, 1-to-many & many-to-many FKs
+  4. Code Quality & Architecture (15%)  : strict_types, FormRequests, Services
+  5. AJAX Feature (8%)                  : fetch() cart add + sales chart JSON
+  6. Testing (10%)                      : 19 passing tests + TESTPLAN.md
+  7. Git Workflow (7%)                  : 18 clean commits + .gitignore
+  8. UI / UX & Responsiveness (5%)      : Responsive Tailwind v4 role layouts
+  9. Documentation (5%)                 : README.md setup, creds, structure
+ 10. Demo & Understanding (5%)          : Covered by demo script below
+  +  Bonus (up to +20%)                 : 3 stretch goals + GitHub Actions CI
+
+--------------------------------------------------------------------------------
+9. LIVE DEMO SCRIPT (8-12 MINUTES)
+--------------------------------------------------------------------------------
+  1) Intro (1 min)
+     Present Topic A (Online Store), README.md, and the separated Viewer,
+     Buyer, and Admin architecture.
+
+  2) Storefront, Search & Filter (1.5 min)
+     Browse the 27 seeded products on /, filter using category pills and the
+     dropdown, search "Keyboard", and open a product detail page.
+
+  3) AJAX Add to Cart (1 min)
+     Open browser DevTools -> Network tab, click Add to Cart, show POST
+     /cart/add returning 200 JSON and updating the navbar badge + toast with
+     no page reload.
+
+  4) Buyer Auth, Checkout & Reviews (2.5 min)
+     Sign in as customer@store.test / password (or register), visit /buyer,
+     review /cart, check out with promo code WELCOME10, verify stock
+     decremented, and submit a 5-star product review.
+
+  5) Admin Panel & Sales Chart (2.5 min)
+     Open /admin (admin@store.test / password), show the Chart.js 7-day
+     sales chart fed by /admin/sales-data, create/edit a product with an
+     image upload, and update order status in /admin/orders.
+
+  6) Security Self-Check (1.5 min)
+     Test ' OR 1=1 -- in search, show /admin returning 403 for buyers, show
+     /orders/{id} returning 403 across buyers, and point to the .php upload
+     rejection test in tests/Feature/AdminProductTest.php.
+
+  7) Tests & Git History (1 min)
+     Run php artisan test (19 passed, 72 assertions) and git log --oneline.
+
+  Windows Demo Prep Note:
+    On Windows, composer run dev starts php artisan pail, which fails without
+    the Unix pcntl extension. Use "php artisan serve" alongside "npm run dev"
+    (or "npm run build") during the live demo.
+================================================================================

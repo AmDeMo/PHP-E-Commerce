@@ -29,7 +29,7 @@
     </div>
 </div>
 
-<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+<div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
     <table class="w-full text-sm text-left">
         <thead class="bg-slate-50 border-b">
             <tr>

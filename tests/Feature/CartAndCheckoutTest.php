@@ -95,4 +95,41 @@ class CartAndCheckoutTest extends TestCase
             'comment' => 'Solid build quality!',
         ]);
     }
+
+    public function test_cancelling_order_restores_stock_and_inactive_product_is_pruned_from_cart(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $buyer = User::factory()->create();
+        $product = Product::factory()->create(['price' => '40.00', 'stock' => 6]);
+
+        $this->actingAs($buyer)->postJson('/cart/add', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+        ])->assertStatus(200);
+
+        $this->actingAs($buyer)->post('/checkout', [
+            'shipping_name' => 'Buyer',
+            'shipping_address' => '10 Oak Ave',
+            'shipping_phone' => '555-0101',
+        ])->assertRedirect();
+
+        $this->assertSame(4, $product->fresh()->stock);
+
+        $order = Order::firstOrFail();
+        $this->actingAs($admin)->patch("/admin/orders/{$order->id}", [
+            'status' => 'cancelled',
+        ])->assertRedirect();
+
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(6, $product->fresh()->stock);
+
+        // Inactive item added earlier should disappear from cart count cleanly
+        $this->actingAs($buyer)->postJson('/cart/add', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertStatus(200)->assertJson(['cart_count' => 1]);
+
+        $product->update(['is_active' => false]);
+        $this->actingAs($buyer)->get('/cart')->assertStatus(200)->assertSee('Your cart is empty');
+    }
 }

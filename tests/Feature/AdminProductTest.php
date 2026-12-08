@@ -79,4 +79,23 @@ class AdminProductTest extends TestCase
 
         $this->assertDatabaseMissing('products', ['id' => $product->id]);
     }
+
+    public function test_admin_can_create_inactive_product_and_duplicate_category_slug_is_rejected(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $category = Category::factory()->create(['name' => 'T-Shirts', 'slug' => 't-shirts']);
+
+        $this->actingAs($admin)->post('/admin/products', [
+            'category_id' => $category->id,
+            'name' => 'Draft Shirt',
+            'price' => '19.99',
+            'stock' => 5,
+        ])->assertRedirect('/admin/products');
+
+        $this->assertDatabaseHas('products', ['name' => 'Draft Shirt', 'is_active' => false]);
+
+        $this->actingAs($admin)->from('/admin/categories')->post('/admin/categories', [
+            'name' => 'T Shirts',
+        ])->assertRedirect('/admin/categories')->assertSessionHasErrors('name');
+    }
 }

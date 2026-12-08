@@ -37,6 +37,7 @@ class CartController extends Controller
             if ($request->expectsJson()) {
                 return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
             }
+
             return back()->with('error', $e->getMessage());
         }
 

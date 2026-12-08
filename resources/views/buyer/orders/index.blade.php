@@ -2,7 +2,7 @@
 @section('title', 'My Orders')
 @section('content')
 <h1 class="text-2xl font-bold mb-6">My Orders</h1>
-<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+<div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
     <table class="w-full text-sm text-left">
         <thead class="bg-slate-50 border-b border-slate-200">
             <tr>

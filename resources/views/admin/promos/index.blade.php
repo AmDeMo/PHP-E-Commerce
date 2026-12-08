@@ -24,7 +24,7 @@
     <button class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium cursor-pointer">Create Code</button>
 </form>
 
-<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+<div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
     <table class="w-full text-sm text-left">
         <thead class="bg-slate-50 border-b">
             <tr><th class="p-4">Code</th><th class="p-4">Discount</th><th class="p-4">Status</th><th class="p-4">Expires</th><th class="p-4 text-right">Actions</th></tr>

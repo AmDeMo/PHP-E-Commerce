@@ -26,9 +26,16 @@ class CategoryController extends Controller
             'name' => ['required', 'string', 'max:100', 'unique:categories,name'],
         ]);
 
+        $slug = Str::slug($data['name']);
+        if ($slug === '' || Category::where('slug', $slug)->exists()) {
+            return back()
+                ->withErrors(['name' => 'A category with a matching slug already exists.'])
+                ->withInput();
+        }
+
         Category::create([
             'name' => $data['name'],
-            'slug' => Str::slug($data['name']),
+            'slug' => $slug,
         ]);
 
         return back()->with('success', 'Category created.');

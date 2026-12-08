@@ -41,7 +41,7 @@
     </div>
 </div>
 
-<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+<div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
     <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
         <h2 class="font-semibold">Recent Orders</h2>
         <a href="{{ route('orders.index') }}" class="text-xs text-indigo-600 hover:underline">All orders</a>

@@ -83,4 +83,33 @@ class OrderService
             return $order;
         });
     }
+
+    public function updateStatus(Order $order, string $newStatus): void
+    {
+        if ($order->status === $newStatus) {
+            return;
+        }
+
+        DB::transaction(function () use ($order, $newStatus): void {
+            $lockedOrder = Order::with('items')->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $oldStatus = $lockedOrder->status;
+
+            if ($oldStatus !== 'cancelled' && $newStatus === 'cancelled') {
+                foreach ($lockedOrder->items as $item) {
+                    $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
+                    $product?->increment('stock', $item->quantity);
+                }
+            } elseif ($oldStatus === 'cancelled' && $newStatus !== 'cancelled') {
+                foreach ($lockedOrder->items as $item) {
+                    $product = Product::whereKey($item->product_id)->lockForUpdate()->firstOrFail();
+                    if ($product->stock < $item->quantity) {
+                        throw new \RuntimeException("Insufficient stock to reopen order #{$lockedOrder->id} for {$product->name}.");
+                    }
+                    $product->decrement('stock', $item->quantity);
+                }
+            }
+
+            $lockedOrder->update(['status' => $newStatus]);
+        });
+    }
 }

@@ -34,9 +34,10 @@ class CartService
     {
         $cart = $this->raw();
 
-        if ($quantity <= 0) {
+        if (! $product->is_active || $quantity <= 0) {
             unset($cart[$product->id]);
             session([self::SESSION_KEY => $cart]);
+
             return;
         }
 
@@ -62,7 +63,7 @@ class CartService
 
     public function count(): int
     {
-        return array_sum($this->raw());
+        return (int) $this->items()->sum('quantity');
     }
 
     /** @return Collection<int, array{product: Product, quantity: int, subtotal: string}> */
@@ -80,17 +81,24 @@ class CartService
             ->keyBy('id');
 
         $rows = collect();
+        $cleaned = [];
+
         foreach ($cart as $productId => $qty) {
             $product = $products->get($productId);
-            if (! $product) {
+            if (! $product || $qty <= 0) {
                 continue;
             }
-            $cents = (int) round(((float) $product->price) * 100) * $qty;
+            $cleaned[(int) $productId] = (int) $qty;
+            $cents = (int) round(((float) $product->price) * 100) * (int) $qty;
             $rows->push([
                 'product' => $product,
-                'quantity' => $qty,
+                'quantity' => (int) $qty,
                 'subtotal' => number_format($cents / 100, 2, '.', ''),
             ]);
+        }
+
+        if ($cleaned !== $cart) {
+            session([self::SESSION_KEY => $cleaned]);
         }
 
         return $rows;

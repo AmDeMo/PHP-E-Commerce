@@ -4,7 +4,7 @@
 
 <h1 class="text-2xl font-bold mb-6">Customer Orders</h1>
 
-<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+<div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
     <table class="w-full text-sm text-left">
         <thead class="bg-slate-50 border-b">
             <tr><th class="p-4">Order</th><th class="p-4">Customer</th><th class="p-4">Total</th><th class="p-4">Status</th></tr>

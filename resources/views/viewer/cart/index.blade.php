@@ -10,6 +10,7 @@
     </div>
 @else
     <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
         <table class="w-full text-sm text-left">
             <thead class="bg-slate-50 border-b border-slate-200">
                 <tr>
@@ -44,6 +45,7 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
         <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
             <span class="text-lg font-bold">Total: ${{ $total }}</span>
 

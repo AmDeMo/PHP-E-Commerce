@@ -27,7 +27,7 @@
                 <a href="{{ route('cart.index') }}" class="inline-flex items-center gap-1 hover:text-indigo-600">
                     <span>Cart</span>
                     <span id="cart-count" class="px-2 py-0.5 text-xs rounded-full bg-indigo-600 text-white">
-                        {{ array_sum(session('cart', [])) }}
+                        {{ app(\App\Services\CartService::class)->count() }}
                     </span>
                 </a>
 

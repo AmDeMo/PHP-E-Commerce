@@ -42,12 +42,12 @@
         <span class="text-xs text-slate-500">Live JSON feed</span>
     </div>
     <div class="h-56">
-        <canvas id="salesChart"></canvas>
+        <canvas id="salesChart" data-sales-url="{{ route('admin.sales.data') }}"></canvas>
     </div>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
             <h2 class="font-semibold">Recent Orders</h2>
             <a href="{{ route('admin.orders.index') }}" class="text-xs text-indigo-600 hover:underline">View all</a>
@@ -68,7 +68,7 @@
         </table>
     </div>
 
-    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
             <h2 class="font-semibold">Low Stock (&le; 5)</h2>
             <a href="{{ route('admin.products.index') }}" class="text-xs text-indigo-600 hover:underline">All products</a>
@@ -93,9 +93,9 @@
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     const canvas = document.getElementById('salesChart');
-    if (!canvas || typeof Chart === 'undefined') return;
+    if (!canvas || !canvas.dataset.salesUrl || typeof Chart === 'undefined') return;
 
-    const response = await fetch('{{ route('admin.sales.data') }}', { headers: { 'Accept': 'application/json' } });
+    const response = await fetch(canvas.dataset.salesUrl, { headers: { 'Accept': 'application/json' } });
     if (!response.ok) return;
     const payload = await response.json();
 
