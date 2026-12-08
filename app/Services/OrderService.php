@@ -7,12 +7,13 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\PromoCode;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class OrderService
 {
-    /** @param array{shipping_name: string, shipping_address: string, shipping_phone: string} $shipping */
+    /** @param array{shipping_name: string, shipping_address: string, shipping_phone: string, promo_code?: ?string} $shipping */
     public function placeOrder(User $user, array $shipping, CartService $cart): Order
     {
         $rawCart = $cart->raw();
@@ -20,8 +21,17 @@ class OrderService
             throw new \RuntimeException('Your cart is empty.');
         }
 
-        return DB::transaction(function () use ($user, $shipping, $rawCart, $cart): Order {
-            $totalCents = 0;
+        $promo = null;
+        $rawCode = strtoupper(trim((string) ($shipping['promo_code'] ?? '')));
+        if ($rawCode !== '') {
+            $promo = PromoCode::where('code', $rawCode)->first();
+            if (! $promo || ! $promo->isValid()) {
+                throw new \RuntimeException('Invalid or expired promo code.');
+            }
+        }
+
+        return DB::transaction(function () use ($user, $shipping, $rawCart, $cart, $promo): Order {
+            $subtotalCents = 0;
             $lineItems = [];
 
             foreach ($rawCart as $productId => $qty) {
@@ -32,7 +42,7 @@ class OrderService
                 }
 
                 $unitCents = (int) round(((float) $product->price) * 100);
-                $totalCents += $unitCents * $qty;
+                $subtotalCents += $unitCents * $qty;
 
                 $lineItems[] = [
                     'product' => $product,
@@ -41,9 +51,16 @@ class OrderService
                 ];
             }
 
+            $discountCents = $promo
+                ? (int) round($subtotalCents * ($promo->discount_percent / 100))
+                : 0;
+            $totalCents = max(0, $subtotalCents - $discountCents);
+
             $order = Order::create([
                 'user_id' => $user->id,
                 'status' => 'pending',
+                'promo_code' => $promo?->code,
+                'discount' => number_format($discountCents / 100, 2, '.', ''),
                 'total' => number_format($totalCents / 100, 2, '.', ''),
                 'shipping_name' => $shipping['shipping_name'],
                 'shipping_address' => $shipping['shipping_address'],

@@ -20,6 +20,7 @@ class CheckoutRequest extends FormRequest
             'shipping_name' => ['required', 'string', 'max:255'],
             'shipping_address' => ['required', 'string', 'max:500'],
             'shipping_phone' => ['required', 'string', 'max:30'],
+            'promo_code' => ['nullable', 'string', 'max:40'],
         ];
     }
 }

@@ -14,6 +14,8 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'status',
+        'promo_code',
+        'discount',
         'total',
         'shipping_name',
         'shipping_address',
@@ -22,7 +24,10 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['total' => 'decimal:2'];
+        return [
+            'discount' => 'decimal:2',
+            'total' => 'decimal:2',
+        ];
     }
 
     public function user(): BelongsTo
