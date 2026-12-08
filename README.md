@@ -1,66 +1,169 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Online Store — Laravel 12 E-Commerce Web Application
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+- **Capstone Topic:** Topic A — Online Store (E-Commerce)
+- **Author:** AmDeMo
+- **Repository:** https://github.com/AmDeMo/PHP-E-Commerce
 
-## About Laravel
+A server-side e-commerce web application built with **Laravel 12**, **MySQL**, **Tailwind CSS v4**, and **AJAX (`fetch()`)**, featuring separated **Viewer**, **Buyer**, and **Admin** portals, role-based access control, live session cart updates, and transactional checkout.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Separated Role Experiences**
+  - **Viewer (Public Storefront):** Browse catalog, filter by category (instant select & category pills), search products, inspect product galleries, and add items to the session cart.
+  - **Buyer Portal (`/buyer`):** Buyer Hub with spending/order stats, checkout with shipping details, and private order history (`/orders`).
+  - **Admin Panel (`/admin` — accessible by route only, hidden from public navigation):** Store dashboard with revenue & low-stock alerts, full product CRUD with multi-image upload/primary selection/deletion, category CRUD, and order status management.
+- **AJAX Shopping Cart (`fetch()`):** Add items to cart on the storefront or product page and update the navbar badge count and toast notifications without reloading the page.
+- **Database Relationships & Transactional Checkout:**
+  - One-to-many: `categories → products`, `products → product_images`, `users → orders`, `orders → order_items`.
+  - Many-to-many: `orders ↔ products` via `order_items` (with `quantity` and purchase-time `unit_price` snapshot).
+  - Atomic checkout wrapped in `DB::transaction()` with `lockForUpdate()` stock validation and automatic stock decrement.
+- **Security Controls:**
+  - Hashed passwords (`'password' => 'hashed'` cast), session regeneration on login, and session invalidation on logout.
+  - Server-side authorization via `EnsureUserIsAdmin` (`admin`), `EnsureUserIsBuyer` (`buyer`), and `OrderPolicy` (blocks cross-user order access).
+  - Validated image uploads (`jpg`, `jpeg`, `png`, `webp`, max 2 MB) stored with generated filenames on the `public` disk.
+  - Eloquent parameterized queries, Blade `{{ }}` output escaping, and `@csrf` tokens on all forms and `fetch()` requests.
+- **Seed Data Included:** 3 categories (**Electronics**, **Clothing**, **Accessories**) and **27 preloaded products** with product photos in `database/seeders/assets/products/`.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Tech Stack & Prerequisites
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+- **PHP:** 8.2+ (built on PHP 8.3 with `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`)
+- **Framework:** Laravel 12 (`laravel/framework: ^12.0`)
+- **Database:** MySQL 8.0+
+- **Frontend:** Vite 6 + Tailwind CSS v4 + Vanilla JavaScript (`fetch()`)
+- **Package Managers:** Composer & Node.js / npm
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Installation & Setup
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 1. Clone the repository
+```bash
+git clone https://github.com/AmDeMo/PHP-E-Commerce.git
+cd PHP-E-Commerce
+```
 
-### Premium Partners
+### 2. Install PHP and Frontend dependencies
+```bash
+composer install
+npm install
+npm run build
+```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+### 3. Configure environment variables (`.env`)
+Copy `.env.example` to `.env`:
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+- **macOS / Linux:**
+  ```bash
+  cp .env.example .env
+  ```
 
-## Contributing
+Create an empty MySQL database named `e-commerce`:
+```sql
+CREATE DATABASE IF NOT EXISTS `e-commerce`;
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Update the database section inside `.env` to use MySQL:
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=e-commerce
+DB_USERNAME=root
+DB_PASSWORD=your_mysql_password
+```
 
-## Code of Conduct
+### 4. Generate app key, link storage, migrate & seed
+```bash
+php artisan key:generate
+php artisan storage:link
+php artisan migrate --seed
+```
+> Running `php artisan migrate --seed` creates all tables, seeds the demo Admin and Buyer accounts, and imports all 27 product images from `database/seeders/assets/products/` into `storage/app/public/products/`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 5. Start the application
+Run the Laravel server:
+```bash
+php artisan serve
+```
+Or start Laravel + Vite dev server + queue/log watchers together:
+```bash
+composer run dev
+```
+Open **http://127.0.0.1:8000** in your browser.
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Demo Credentials
 
-## License
+| Role | Email | Password | Landing Route |
+|---|---|---|---|
+| **Admin** | `admin@store.test` | `password` | `/admin` |
+| **Buyer (Customer)** | `customer@store.test` | `password` | `/buyer` |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## How to Use
+
+### 1. Viewer (Public Storefront — `/`)
+- Browse the 27 seeded products across pages.
+- Filter instantly by selecting a category from the **Category dropdown** or clicking the **Category pills** (`All`, `Accessories`, `Clothing`, `Electronics`), or search by keyword.
+- Click a product card to view full details (`/products/{slug}`), or click **Add to Cart** to add items via AJAX without reloading.
+- Open `/cart` to adjust quantities or remove items. Guests are prompted to sign in or register before checking out.
+
+### 2. Buyer (`/buyer`, `/checkout`, `/orders`)
+- Register at `/register` or sign in at `/login` with `customer@store.test` / `password`.
+- Manage your shopping activity from **Buyer Hub** (`/buyer`).
+- Click **Proceed to Checkout** (`/checkout`), enter shipping details, and submit to create an order and decrement product stock atomically.
+- Track order statuses and line-item receipts under **My Orders** (`/orders`).
+
+### 3. Admin Panel (`/admin`)
+- Admin links are intentionally hidden from the public storefront. Navigate directly to **http://127.0.0.1:8000/admin** (or sign in at `/login` with `admin@store.test` / `password`).
+- **Dashboard (`/admin`):** View product/order counts, non-cancelled revenue, recent orders, and low-stock items (`<= 5`).
+- **Products (`/admin/products`):** Search and filter products by category, add new products (`/admin/products/create`), upload up to 5 images per product, set primary images, edit stock/prices, or delete/archive items.
+- **Categories (`/admin/categories`):** Create and remove product categories.
+- **Orders (`/admin/orders`):** View all customer orders and update order statuses (`pending`, `paid`, `shipped`, `cancelled`).
+
+---
+
+## Running Tests
+
+```bash
+php artisan test
+```
+
+---
+
+## Project Structure
+
+```text
+app/
+├── Http/
+│   ├── Controllers/
+│   │   ├── Admin/         # DashboardController, ProductController, CategoryController, OrderController
+│   │   ├── Buyer/         # DashboardController
+│   │   ├── AuthController.php
+│   │   ├── CartController.php
+│   │   ├── CatalogController.php
+│   │   └── OrderController.php
+│   ├── Middleware/        # EnsureUserIsAdmin, EnsureUserIsBuyer
+├── Models/                # User, Category, Product, ProductImage, Order, OrderItem
+├── Policies/              # OrderPolicy
+└── Services/              # CartService, OrderService
+database/
+├── migrations/            # Users role, categories, products, product_images, orders, order_items
+└── seeders/               # StoreSeeder + 27 seed images in assets/products/
+resources/
+├── js/app.js              # fetch() AJAX add-to-cart handler & toast UI
+└── views/
+    ├── layouts/           # viewer.blade.php, buyer.blade.php, admin.blade.php
+    ├── viewer/            # catalog/, auth/, cart/
+    ├── buyer/             # dashboard.blade.php, orders/
+    └── admin/             # dashboard.blade.php, products/, categories/, orders/
+```
